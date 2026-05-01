@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brasoca Financeiro - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Ocultar setas de input number */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+
+        /* Modal classes */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 md:p-8 text-slate-800">
+
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <header class="flex items-center justify-between bg-white p-6 rounded-2xl shadow-sm">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800 flex items-center gap-2">
+                    <i class="ph-fill ph-trend-up text-blue-600 text-3xl"></i>
+                    Brasoca Financeiro
+                </h1>
+                <p class="text-slate-500 mt-1">Gestão de Fluxo de Caixa Mensal (Nuvem)</p>
+            </div>
+            <div class="hidden md:flex flex-col items-end">
+                <span class="text-sm font-medium text-slate-400 uppercase tracking-wider">Histórico</span>
+                <span class="text-2xl font-bold text-blue-600" id="contadorMeses">0 meses</span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 bg-white p-6 md:p-8 rounded-2xl shadow-sm">
+                <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                    <i class="ph-fill ph-calendar-blank text-blue-500"></i>
+                    Novo Fechamento Mensal
+                </h2>
+                
+                <form id="financeForm" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <div class="col-span-1 md:col-span-2 space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">Mês de Referência</label>
+                                <input type="text" id="mes" placeholder="Ex: Abril 2026" required
+                                    class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1">Faturamento Total (R$)</label>
+                                    <input type="number" step="0.01" id="faturamento" placeholder="Ex: 54651.50" required
+                                        class="calc-input w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1">Margem após Custo (%)</label>
+                                    <input type="number" step="0.01" id="lucroPercentual" placeholder="Ex: 18.25" required
+                                        class="calc-input w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                    <p class="text-xs text-slate-400 mt-1">Após impostos, logística e custo produto</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-span-1 md:col-span-2 border-t border-slate-100 pt-6">
+                            <h3 class="text-md font-bold text-slate-700 mb-4 flex items-center gap-2">
+                                <i class="ph-fill ph-arrow-circle-down text-red-400 text-xl"></i>
+                                Despesas e Saídas
+                            </h3>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Publicidade (R$)</label>
+                            <input type="number" step="0.01" id="publicidade" placeholder="0.00" 
+                                class="calc-input w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-red-200 outline-none transition-all">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Juros do Cartão (R$)</label>
+                            <input type="number" step="0.01" id="jurosCartao" placeholder="0.00" 
+                                class="calc-input w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-red-200 outline-none transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Contabilidade (R$)</label>
+                            <input type="number" step="0.01" id="contabilidade" placeholder="0.00" 
+                                class="calc-input w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-red-200 outline-none transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">BOX / Prep Center (R$)</label>
+                            <input type="number" step="0.01" id="boxPrepCenter" placeholder="0.00" 
+                                class="calc-input w-full p-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-red-200 outline-none transition-all">
+                        </div>
+
+                        <div class="col-span-1 md:col-span-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                                <i class="ph-fill ph-receipt text-slate-500"></i> Outros Gastos (R$)
+                            </label>
+                            <input type="number" step="0.01" id="outrosGastos" placeholder="0.00" 
+                                class="calc-input w-full p-3 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-200 outline-none transition-all">
+                            <p class="text-xs text-slate-400 mt-1">Gastos extras, embalagens adicionais, softwares, etc.</p>
+                        </div>
+
+                        <div class="col-span-1 md:col-span-2 border-t border-slate-100 pt-4">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Pró-labore / Retirada do Sócio (R$)</label>
+                            <input type="number" step="0.01" id="proLabore" placeholder="Ex: 2250.00" required
+                                class="calc-input w-full p-3 bg-blue-50 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            <p class="text-xs text-slate-400 mt-1">Seu salário retirado no mês</p>
+                        </div>
+                    </div>
+
+                    <div id="formError" class="hidden text-red-500 text-sm font-medium p-3 bg-red-50 rounded-lg"></div>
+
+                    <button type="submit" id="saveBtn" class="w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-blue-200">
+                        <i class="ph-fill ph-floppy-disk text-xl" id="saveIcon"></i>
+                        <span id="saveText">Salvar Fechamento na Nuvem</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-slate-800 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                    <div class="absolute -top-4 -right-4 p-4 opacity-10 text-9xl">
+                        <i class="ph-fill ph-chart-pie-slice"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-slate-300 mb-1 relative z-10">Simulação Ao Vivo</h3>
+                    <p class="text-sm text-slate-400 mb-6 relative z-10">Calculando baseado no formulário</p>
+
+                    <div class="space-y-4 relative z-10">
+                        <div>
+                            <p class="text-sm text-slate-400">Lucro Operacional (<span id="prevPerc">0</span>%)</p>
+                            <p class="text-2xl font-bold text-emerald-400" id="prevOperacional">R$ 0,00</p>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-700">
+                            <p class="text-sm text-slate-400">Total Despesas (Ads, Fixo, Outros)</p>
+                            <p class="text-xl font-bold text-red-400">- <span id="prevDespesas">R$ 0,00</span></p>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-700">
+                            <p class="text-sm text-slate-400">Seu Pró-labore</p>
+                            <p class="text-xl font-bold text-blue-300">- <span id="prevProLabore">R$ 0,00</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="resultCard" class="p-6 rounded-2xl shadow-sm border-2 bg-slate-50 border-slate-200 transition-colors duration-300">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i id="resultIcon" class="ph-fill ph-wallet text-2xl text-slate-600"></i>
+                        <h3 id="resultTitle" class="text-lg font-bold text-slate-800">
+                            Lucro Líquido Real
+                        </h3>
+                    </div>
+                    <p id="prevLiquido" class="text-3xl font-black text-slate-800">R$ 0,00</p>
+                    <p id="prevMargem" class="text-sm mt-2 font-medium text-slate-600">
+                        0.00% do faturamento de sobra.
+                    </p>
+                    
+                    <div id="jurosAlert" class="hidden mt-4 p-3 bg-white/80 rounded-lg text-sm text-slate-700 flex gap-2 items-start">
+                        <i class="ph-fill ph-warning-circle text-amber-500 text-lg shrink-0 mt-0.5"></i>
+                        <p>Você deixou <strong id="jurosAlertValue">R$ 0,00</strong> na mesa com juros de cartão. Tente zerar isso!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm overflow-hidden min-h-[300px]">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <i class="ph-fill ph-cloud-check text-blue-500"></i>
+                    Histórico Consolidado (Nuvem)
+                </h2>
+                <div id="statusIndicator" class="flex items-center gap-2 text-blue-500 text-sm font-medium">
+                    <i class="ph ph-spinner animate-spin text-xl"></i> Conectando...
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[800px]">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs md:text-sm uppercase tracking-wider">
+                            <th class="p-4 font-semibold rounded-tl-lg">Mês</th>
+                            <th class="p-4 font-semibold">Faturamento</th>
+                            <th class="p-4 font-semibold">Despesas Total</th>
+                            <th class="p-4 font-semibold">Pró-labore</th>
+                            <th class="p-4 font-semibold text-emerald-600">Lucro Líquido</th>
+                            <th class="p-4 font-semibold text-center rounded-tr-lg">Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-slate-100 text-slate-700 text-sm md:text-base">
+                        </tbody>
+                </table>
+                <div id="emptyState" class="hidden text-center py-12 text-slate-500">
+                    <i class="ph-fill ph-folder-open text-4xl text-slate-300 mb-2"></i>
+                    <p>Nenhum fechamento salvo ainda.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteModal" class="modal-overlay">
+        <div class="bg-white rounded-2xl p-6 md:p-8 max-w-sm w-full mx-4 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-center w-12 h-12 rounded-full bg-red-100 mb-4 mx-auto">
+                <i class="ph-fill ph-warning text-red-500 text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-center text-slate-800 mb-2">Excluir Fechamento?</h3>
+            <p class="text-sm text-center text-slate-500 mb-6">Essa ação removerá os dados permanentemente do banco de dados.</p>
+            <div class="flex gap-3">
+                <button id="cancelDeleteBtn" class="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-colors">
+                    Cancelar
+                </button>
+                <button id="confirmDeleteBtn" class="flex-1 py-3 px-4 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-colors">
+                    Excluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Importando Firebase do CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // Suas chaves do Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyA4upmyDjbjXrpZB9sHDQes_jDlAMNKEKo",
+            authDomain: "financeiro-d4062.firebaseapp.com",
+            projectId: "financeiro-d4062",
+            storageBucket: "financeiro-d4062.firebasestorage.app",
+            messagingSenderId: "1024905063876",
+            appId: "1:1024905063876:web:ff65873f409cf2dbb10891"
+        };
+
+        // Inicializar Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let registrosHistorico = [];
+        let deleteTargetId = null;
+
+        // Elementos DOM
+        const inputs = document.querySelectorAll('.calc-input');
+        const form = document.getElementById('financeForm');
+        const tableBody = document.getElementById('tableBody');
+        const emptyState = document.getElementById('emptyState');
+        const contadorMeses = document.getElementById('contadorMeses');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const saveBtn = document.getElementById('saveBtn');
+        const saveIcon = document.getElementById('saveIcon');
+        const saveText = document.getElementById('saveText');
+        
+        // Modal DOM
+        const deleteModal = document.getElementById('deleteModal');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+        // Formatador de Moeda
+        const formatBRL = (value) => {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+        };
+
+        // Lógica de Cálculo e Preview Ao Vivo
+        function parseInput(id) {
+            const val = document.getElementById(id).value;
+            return parseFloat(val) || 0;
+        }
+
+        function atualizarPreview() {
+            const faturamento = parseInput('faturamento');
+            const percentual = parseInput('lucroPercentual');
+            
+            const lucroOperacional = faturamento * (percentual / 100);
+            
+            const publicidade = parseInput('publicidade');
+            const juros = parseInput('jurosCartao');
+            const contabilidade = parseInput('contabilidade');
+            const box = parseInput('boxPrepCenter');
+            const outrosGastos = parseInput('outrosGastos');
+            const proLabore = parseInput('proLabore');
+
+            const despesasTotal = publicidade + juros + contabilidade + box + outrosGastos;
+            const lucroLiquido = lucroOperacional - despesasTotal - proLabore;
+            const margem = faturamento > 0 ? (lucroLiquido / faturamento) * 100 : 0;
+
+            // Atualizar UI Preview
+            document.getElementById('prevPerc').innerText = percentual.toFixed(2);
+            document.getElementById('prevOperacional').innerText = formatBRL(lucroOperacional);
+            document.getElementById('prevDespesas').innerText = formatBRL(despesasTotal);
+            document.getElementById('prevProLabore').innerText = formatBRL(proLabore);
+            document.getElementById('prevLiquido').innerText = formatBRL(lucroLiquido);
+            document.getElementById('prevMargem').innerText = margem.toFixed(2) + '%';
+
+            // Estilizar Card de Resultado
+            const card = document.getElementById('resultCard');
+            const icon = document.getElementById('resultIcon');
+            const title = document.getElementById('resultTitle');
+            const liquiText = document.getElementById('prevLiquido');
+            const margemText = document.getElementById('prevMargem');
+
+            if (faturamento === 0) {
+                card.className = "p-6 rounded-2xl shadow-sm border-2 bg-slate-50 border-slate-200 transition-colors duration-300";
+                icon.className = "ph-fill ph-wallet text-2xl text-slate-600";
+                title.className = "text-lg font-bold text-slate-800";
+                liquiText.className = "text-3xl font-black text-slate-800";
+                margemText.className = "text-sm mt-2 font-medium text-slate-600";
+            } else if (lucroLiquido >= 0) {
+                card.className = "p-6 rounded-2xl shadow-sm border-2 bg-emerald-50 border-emerald-200 transition-colors duration-300";
+                icon.className = "ph-fill ph-trend-up text-2xl text-emerald-600";
+                title.className = "text-lg font-bold text-emerald-800";
+                liquiText.className = "text-3xl font-black text-emerald-600";
+                margemText.className = "text-sm mt-2 font-medium text-emerald-700";
+            } else {
+                card.className = "p-6 rounded-2xl shadow-sm border-2 bg-red-50 border-red-200 transition-colors duration-300";
+                icon.className = "ph-fill ph-trend-down text-2xl text-red-600";
+                title.className = "text-lg font-bold text-red-800";
+                liquiText.className = "text-3xl font-black text-red-600";
+                margemText.className = "text-sm mt-2 font-medium text-red-700";
+            }
+
+            // Alerta de Juros
+            const jurosAlert = document.getElementById('jurosAlert');
+            if (juros > 0) {
+                jurosAlert.classList.remove('hidden');
+                document.getElementById('jurosAlertValue').innerText = formatBRL(juros);
+            } else {
+                jurosAlert.classList.add('hidden');
+            }
+
+            return { faturamento, lucroOperacional, despesasTotal, proLabore, lucroLiquido };
+        }
+
+        // Listener para recalcular
+        inputs.forEach(input => {
+            input.addEventListener('input', atualizarPreview);
+        });
+
+        // Carregar dados da Nuvem (Firestore) em Tempo Real
+        const fechamentosRef = collection(db, "fechamentos");
+        const queryOrdenada = query(fechamentosRef, orderBy("timestamp", "desc"));
+
+        onSnapshot(queryOrdenada, (snapshot) => {
+            registrosHistorico = [];
+            snapshot.forEach((doc) => {
+                registrosHistorico.push({ id: doc.id, ...doc.data() });
+            });
+            
+            statusIndicator.innerHTML = '<i class="ph-fill ph-cloud-check text-xl"></i> Conectado';
+            statusIndicator.className = "flex items-center gap-2 text-emerald-500 text-sm font-medium";
+            
+            renderizarTabela();
+        }, (error) => {
+            console.error("Erro ao ler dados:", error);
+            statusIndicator.innerHTML = '<i class="ph-fill ph-warning-circle text-xl"></i> Erro de Conexão';
+            statusIndicator.className = "flex items-center gap-2 text-red-500 text-sm font-medium";
+        });
+
+        // Renderizar Tabela
+        function renderizarTabela() {
+            tableBody.innerHTML = '';
+            contadorMeses.innerText = `${registrosHistorico.length} meses`;
+
+            if (registrosHistorico.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+
+            registrosHistorico.forEach(reg => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors group";
+                
+                const isPositivo = reg.lucroLiquido >= 0;
+                const corLucro = isPositivo ? 'text-emerald-600' : 'text-red-500';
+
+                tr.innerHTML = `
+                    <td class="p-4 font-semibold text-slate-800">${reg.mes}</td>
+                    <td class="p-4">${formatBRL(reg.faturamento)}</td>
+                    <td class="p-4 text-slate-500">${formatBRL(reg.despesasTotal)}</td>
+                    <td class="p-4 text-blue-600">${formatBRL(reg.proLabore)}</td>
+                    <td class="p-4 font-bold ${corLucro}">${formatBRL(reg.lucroLiquido)}</td>
+                    <td class="p-4 text-center">
+                        <button class="btn-excluir text-slate-300 hover:text-red-500 transition-colors p-2 rounded-full hover:bg-red-50 focus:outline-none" data-id="${reg.id}" title="Excluir Mês">
+                            <i class="ph-fill ph-trash text-lg"></i>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Atribuir eventos de exclusão
+            document.querySelectorAll('.btn-excluir').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.getAttribute('data-id');
+                    abrirModalExclusao(id);
+                });
+            });
+        }
+
+        // Salvar Novo Fechamento na Nuvem
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errorDiv = document.getElementById('formError');
+            errorDiv.classList.add('hidden');
+
+            const calcResult = atualizarPreview();
+            const mesValue = document.getElementById('mes').value.trim();
+
+            if (!mesValue || calcResult.faturamento <= 0) {
+                errorDiv.innerText = "Mês e Faturamento são obrigatórios e devem ser maiores que zero.";
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Feedback visual no botão
+            saveBtn.disabled = true;
+            saveIcon.className = "ph ph-spinner animate-spin text-xl";
+            saveText.innerText = "Salvando...";
+
+            try {
+                await addDoc(fechamentosRef, {
+                    mes: mesValue,
+                    faturamento: calcResult.faturamento,
+                    lucroPercentual: parseInput('lucroPercentual'),
+                    publicidade: parseInput('publicidade'),
+                    jurosCartao: parseInput('jurosCartao'),
+                    contabilidade: parseInput('contabilidade'),
+                    boxPrepCenter: parseInput('boxPrepCenter'),
+                    outrosGastos: parseInput('outrosGastos'),
+                    proLabore: calcResult.proLabore,
+                    lucroOperacional: calcResult.lucroOperacional,
+                    despesasTotal: calcResult.despesasTotal,
+                    lucroLiquido: calcResult.lucroLiquido,
+                    timestamp: Date.now() // Importante para organizar por ordem de criação
+                });
+                
+                // Limpa form
+                form.reset();
+                atualizarPreview();
+                document.getElementById('mes').focus();
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+                errorDiv.innerText = "Erro ao salvar na nuvem. Verifique se o Firestore está em 'Modo de Teste'.";
+                errorDiv.classList.remove('hidden');
+            } finally {
+                // Restaura o botão
+                saveBtn.disabled = false;
+                saveIcon.className = "ph-fill ph-floppy-disk text-xl";
+                saveText.innerText = "Salvar Fechamento na Nuvem";
+            }
+        });
+
+        // Lógica de Exclusão da Nuvem
+        function abrirModalExclusao(id) {
+            deleteTargetId = id;
+            deleteModal.classList.add('active');
+        }
+
+        function fecharModal() {
+            deleteTargetId = null;
+            deleteModal.classList.remove('active');
+        }
+
+        cancelDeleteBtn.addEventListener('click', fecharModal);
+
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (!deleteTargetId) return;
+
+            const originalText = confirmDeleteBtn.innerText;
+            confirmDeleteBtn.innerText = "Excluindo...";
+            confirmDeleteBtn.disabled = true;
+
+            try {
+                await deleteDoc(doc(db, "fechamentos", deleteTargetId));
+                fecharModal();
+            } catch (error) {
+                console.error("Erro ao excluir:", error);
+                alert("Erro ao excluir do banco de dados.");
+            } finally {
+                confirmDeleteBtn.innerText = originalText;
+                confirmDeleteBtn.disabled = false;
+            }
+        });
+
+    </script>
+</body>
+</html>
